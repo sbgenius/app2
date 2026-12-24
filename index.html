@@ -661,6 +661,7 @@ body.guest .split{grid-template-columns:minmax(0,1fr)!important}
 #st-sec .sec-row+.sec-row{border-top:1px solid var(--line)}
 #st-sec .sec-t{min-width:0;overflow-wrap:anywhere}#st-sec b{font-size:14px}
 #st-sec small{display:block;margin-top:4px;font-size:12.5px;color:var(--mute)}
+#st-sec .sec-sub{padding-left:32px}
 #st-sec .sec-tag{margin-left:8px;padding:2px 8px;font-size:11.5px;font-style:normal;border:1px solid var(--line);color:var(--mute)}
 #st-sec .sec-tag.on{border-color:var(--accent);color:var(--accent)}
 #st-sec .btn{flex:none;background:var(--panel2)}html body #set #st-sec#st-sec .btn.danger{background:var(--panel2)!important;border:1px solid var(--bad)!important;color:var(--bad)!important}
@@ -1174,12 +1175,12 @@ html body #app:not(#_):has(#sp-p[aria-selected=true]) #main>div:first-child>h3.d
   <div id="xf" class="hidden" aria-live="polite"><div class="xh"><div class="xt"><b id="xf-t"></b><span id="xf-s"></span></div><button class="xi" id="xf-m" type="button" title="Minimise" aria-label="Minimise"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button><button class="xi" id="xf-x" type="button" title="Close" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div class="xo"><i id="xf-o"></i></div><div class="xl" id="xf-l"></div></div>
   <div id="dv" class="hidden"><div class="dv-card"><div class="dv-bar"><span id="dv-n"></span><button class="ib" id="dv-p" type="button" title="Previous" aria-label="Previous"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><button class="ib" id="dv-nx" type="button" title="Next" aria-label="Next"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button><button class="ib" id="dv-dl" type="button" title="Download" aria-label="Download"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19.5h14"/></svg></button><button class="ib" id="dv-x" type="button" title="Close" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div id="dv-stage"></div></div></div>
   <div id="set" class="hidden"><div class="st-top"><button class="btn" id="set-x" type="button">Back</button><h1>Settings</h1></div>
-<div class="st-wrap"><div>
+<div class="st-wrap"><nav class="st-nav" role="tablist"><button type="button" data-t="acc">Account</button><button type="button" data-t="sec">Security</button><button type="button" data-t="sh">Shared links</button><button type="button" data-t="tok">GitHub token</button><button type="button" data-t="th">Theme</button></nav><div>
 <section class="st-pane" data-p="acc"><h2>Account</h2><p>You stay signed in on this device until you log out.</p><span id="uav" class="hidden"></span><div class="st-row"><span>GitHub username<small id="who"></small></span></div><div class="st-row"><span>End session<small>Reloads the page and clears your keys from memory.</small></span><button class="btn danger" id="blo" type="button">Log out</button></div></section>
 <section class="st-pane hidden" data-p="sec"><h2>Security</h2><div id="st-sec"></div></section>
 <section class="st-pane hidden" data-p="sh"><h2>Shared links</h2><p>Revoking stops a link from being opened again. Files someone already downloaded stay with them.</p><div id="st-links"></div></section>
-<section class="st-pane hidden" data-p="tok"><h2>GitHub token</h2><p>Paste a new classic token with the public_repo scope. It is encrypted here before it is saved, and takes effect within about 30 seconds.</p><form id="st-tok" autocomplete="off"><input type="text" data-pw data-paste="1" id="st-t" required placeholder="ghp_A1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6Q7r8" aria-label="New GitHub token"><button class="btn primary" type="submit">Save token</button></form></section>
 <section class="st-pane hidden" data-p="th"><h2>Theme</h2><p>Your choice is remembered on this device until you log out.</p><div id="st-themes"></div></section>
+<section class="st-pane hidden" data-p="tok"><h2>GitHub token</h2><p>Paste a new classic token with the public_repo scope. It is encrypted here before it is saved, and takes effect within about 30 seconds.</p><form id="st-tok" autocomplete="off"><input type="text" data-pw data-paste="1" id="st-t" required placeholder="ghp_A1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6Q7r8" aria-label="New GitHub token"><button class="btn primary" type="submit">Save token</button></form></section>
 </div></div></div>
 </div>
 <div id="scrim"></div>
@@ -2268,10 +2269,9 @@ async function drawLinks(){
     r.innerHTML=`<span><b>${esc(x.n)}</b><small>Expires ${new Date(x.e).toLocaleString()}. ${x.p?'Password protected.':'No password.'}</small></span><span>${x.link?'<button type="button" class="btn" data-c>Copy link</button> ':''}<button type="button" class="btn danger">Revoke</button></span>`;
     const c=r.querySelector('[data-c]');if(c)c.onclick=()=>act(async()=>{await navigator.clipboard.writeText(x.link);toast('Link copied')});
     const b=r.querySelector('.danger');b.onclick=async()=>{if(!await askConfirm('Revoke link?',`People can no longer open the link to ${x.n}.`,'Revoke'))return;b.disabled=true;await act(async()=>{await revoke(t);await drawLinks()});b.disabled=false};box.append(r)})}
-/* settings is one page; shared links is its own page */
-function setTab(t){const sh=t==='sh';$('set').classList.toggle('sh',sh);
-  document.querySelectorAll('.st-pane').forEach(p=>p.classList.toggle('hidden',(p.dataset.p==='sh')!==sh));
-  document.querySelector('#set .st-wrap>div').scrollTop=0;$('set').scrollTop=0;act(sh?drawLinks:drawSec)}
+function setTab(t){document.querySelectorAll('.st-nav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));
+  document.querySelectorAll('.st-pane').forEach(p=>p.classList.toggle('hidden',p.dataset.p!==t));if(t==='sh')act(drawLinks);if(t==='sec')act(drawSec);}
+document.querySelectorAll('.st-nav button').forEach(b=>b.onclick=()=>setTab(b.dataset.t));
 /* ---- themes: kept on this device for as long as you stay logged in ---- */
 /* name, mode, background, card, raised, selected, text, muted, accent, red */
 const THEMES={
@@ -2464,7 +2464,7 @@ const MOB=()=>matchMedia('(max-width:760px)').matches;
   new MutationObserver(()=>{if($('set').classList.contains('hidden'))mark(space==='photos'?'p':'d')}).observe($('set'),{attributes:true,attributeFilter:['class']});
   const mark=k=>n.querySelectorAll('button').forEach(b=>b.setAttribute('aria-selected',b.dataset.n===k));mark('d');
   n.onclick=async e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.n,set=$('set');closePops();closeCtx();
-    if(k==='s'||k==='g'){setTab(k==='s'?'sh':'acc');set.classList.remove('hidden');return mark(k)}
+    if(k==='s'||k==='g'){set.classList.toggle('sh',k==='s');setTab(k==='s'?'sh':'acc');set.classList.remove('hidden');return mark(k)}
     set.classList.add('hidden');const s=k==='p'?'photos':'drive';
     if(space!==s)await setSpace(s);else if(s==='drive')await setFolder('');mark(space==='photos'?'p':'d')}}
 /* stay signed in on this device until Log out */
@@ -2560,15 +2560,6 @@ html body:not(.guest) #app #set .st-nav::before{padding:0 24px 0 6px}
 html body:not(.guest) #app #set .st-nav button{flex:none;white-space:nowrap}
 html body:not(.guest) #app #set .st-wrap>div{flex:1;min-height:0;border-radius:0;padding:28px max(32px,calc((100% - 760px)/2))}
 html body:not(.guest) #app #set.sh .st-nav{display:none}
-}
-</style>
-<style>
-/* one flat page everywhere, like Drive: no inset window behind Photos, Shared or Settings */
-.st-pane+.st-pane{margin-top:40px}
-html body #set #st-sec#st-sec .sec-box{background:var(--bg)!important}
-@media(min-width:761px){
-html body:not(.guest) #app:not(#_):not(#__):not(#___):not(#____) :is(.split,#detail,.mach,.topbar,.mach-head,#main,#set,.st-wrap,.st-wrap>div){background:var(--bg)!important;border:0;border-radius:0!important;box-shadow:none}
-html body:not(.guest) #app #set:not(.sh) .st-wrap>div::before{content:"Settings";display:block;margin-bottom:24px;font-size:26px;font-weight:700}
 }
 </style>
 </body></html>
