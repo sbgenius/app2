@@ -2316,12 +2316,12 @@ function ask(title,extra,run){const d=dlg(title,extra+inp('pw','Current password
   f.onsubmit=async e=>{e.preventDefault();b.disabled=true;f.querySelector('.err').textContent='';
     try{await run(Object.fromEntries(new FormData(f)));d.close()}catch(x){f.querySelector('.err').textContent=x.message;b.disabled=false;if(x.message===NEED){cl.classList.remove('hidden');cl.querySelector('input').focus()}}}}
 const account=(op,x={})=>post(S.w,'/account',{op,...x},S.t);
-const proven=async(op,v,x)=>account(op,{a:(await derive(S.w,S.u,v.pw)).auth,c:v.c.trim(),...x});
+const proven=async(op,v,x)=>account(op,{a:(await derive(S.w,S.u,v.pw)).auth,c:v.c.replace(/\s/g,''),...x});
 function change(title,op,x){ask(title,'',async v=>{await proven(op,v,x);await drawSec()})}
 function changePassword(){ask('Change password',inp('n','New password (12+ characters)')+inp('n2','Repeat new password'),async v=>{
   if(v.n.length<12||v.n!==v.n2)throw Error('New passwords must match and have 12+ characters');
   const ks=await derive(S.w,S.u,v.pw);let mk;try{mk=await unseal(await aes(ks.data,['decrypt']),unb64(S.wk))}catch{throw Error('Wrong current password')}
-  const k=await wrapKey(v.n,mk);await account('password',{a:ks.auth,c:v.c.trim(),na:k.a,salt:k.salt,wk:k.wk});
+  const k=await wrapKey(v.n,mk);await account('password',{a:ks.auth,c:v.c.replace(/\s/g,''),na:k.a,salt:k.salt,wk:k.wk});
   S.wk=k.wk;await sess('readwrite',y=>y.put(S,'cur')).catch(()=>{});toast('Password changed. Other devices were signed out.',6000)})}
 /* password, then QR, then the code: one thing per screen */
 function addTotp(on){const A='ABCDEFGHIJKLMNOPQRSTUVWXYZ234567',k=[...rand(32)].map(x=>A[x&31]).join('');
@@ -2338,7 +2338,7 @@ function addTotp(on){const A='ABCDEFGHIJKLMNOPQRSTUVWXYZ234567',k=[...rand(32)].
   f.onsubmit=async e=>{e.preventDefault();const v=Object.fromEntries(new FormData(f));b.disabled=true;er.textContent='';
     try{if(step===1){const ks=await derive(S.w,S.u,v.pw);try{await unseal(await aes(ks.data,['decrypt']),unb64(S.wk))}catch{throw Error('Wrong password')}go(2)}
       else if(step===2)go(3);
-      else{await proven('totp-add',{pw:v.pw,c:v.c||''},{k,n:v.name,nc:v.nc.trim()});d.close();toast('Two-factor login is on');await drawSec()}}
+      else{await proven('totp-add',{pw:v.pw,c:v.c||''},{k,n:v.name,nc:v.nc.replace(/\s/g,'')});d.close();toast('Two-factor login is on');await drawSec()}}
     catch(x){er.textContent=x.message}b.disabled=false};
   go(1)}
 async function drawSec(){const box=$('st-sec');box.textContent='Loading…';const r=await account('list');box.textContent='';
