@@ -664,7 +664,7 @@ body.guest .split{grid-template-columns:minmax(0,1fr)!important}
 #st-sec .sec-sub{margin-left:16px;padding-left:16px;border-left:2px solid var(--line)}
 #st-sec .sec-tag{margin-left:8px;padding:2px 8px;font-size:11.5px;font-style:normal;border:1px solid var(--line);color:var(--mute)}
 #st-sec .sec-tag.on{border-color:var(--accent);color:var(--accent)}
-#st-sec .btn{flex:none;background:var(--panel2)}#st-sec .btn.danger{color:var(--bad)}
+#st-sec .btn{flex:none;background:var(--panel2)}html body #set #st-sec#st-sec .btn.danger{background:var(--panel2)!important;border:1px solid var(--bad)!important;color:var(--bad)!important}
 .st-pane input{width:100%;max-width:440px;display:block;margin:0 0 12px;padding:12px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink)}
 @media(max-width:700px){.st-wrap{grid-template-columns:1fr;gap:18px;padding:18px}.st-nav{flex-direction:row;overflow-x:auto}.st-nav button{white-space:nowrap}}
 /* ---- phone layout ---- */
@@ -1834,18 +1834,8 @@ function inlineEdit(span,val,selEnd){return new Promise(res=>{
   inp.addEventListener('input',fit);
   span.before(inp);span.style.display='none';fit();inp.focus();selEnd?inp.setSelectionRange(0,selEnd):inp.select()})}
 const icRepo=icDrive.replace('width="20" height="20"','width="16" height="16"');
-/* in-place naming inside the sidebar list (new drive / new album): a temporary row whose name is a text box */
-async function sideNew(label,icon,create){
-  if(MOB()){closePops();const n=await askName(label);if(n)await act(()=>create(n));return}
-  closePops();document.body.classList.add('nav-open');
-  const l=$('list');if(!l||l.querySelector('.sn-row'))return;
-  const row=document.createElement('button');row.type='button';row.className='m-item sn-row'+(icon?' rp':'');
-  row.innerHTML=icon+'<div style="min-width:0;flex:1"><div class="n"></div></div>';
-  const g=l.querySelector('.grp');g?g.after(row):l.prepend(row);
-  const sp=row.querySelector('.n'),n=await inlineEdit(sp,label);
-  if(!n){row.remove();return}
-  sp.textContent=n;row.classList.add('sn-ghost');
-  try{await act(async()=>{await create(n)})}finally{row.remove()}}
+/* name a new album in a dialog */
+async function sideNew(label,icon,create){closePops();const n=await askName(label);if(n)await act(()=>create(n))}
 const newFolderDlg=async(label='New folder',p=dcur)=>{const n=await askName(label);if(!n)return;await act(async()=>{await txn(({root})=>{root.dfold['f'+hex(rand(6))]={n,p,c:Date.now()}});await reload(true)})};
 const newFolder=async()=>{closePops();document.body.classList.remove('nav-open');const lbl='New folder';
   const w=space==='drive'&&$('main').querySelector('.dwrap');if(!w||MOB())return newFolderDlg(lbl);
@@ -2554,6 +2544,20 @@ zoomable($('dv-stage'),()=>$('dv-stage').querySelector(':scope>img'),$('dv-stage
 @media(max-width:760px),(pointer:coarse){
 html,body,html body #app,html body #app :is(#detail,#main,.dwrap,.dlist){scrollbar-width:none!important}
 html::-webkit-scrollbar,body::-webkit-scrollbar,#app::-webkit-scrollbar,#app :is(#detail,#main,.dwrap,.dlist)::-webkit-scrollbar{display:none!important;width:0!important}
+}
+</style>
+<style>/* laptop: Photos and Settings use one full-width panel, like Drive */
+@media(min-width:761px){
+html body:not(.guest) #app #side,html body:not(.guest) #app #navbtn:not(.bk){display:none!important}
+html body:not(.guest) #app .split{grid-template-columns:minmax(0,1fr)!important}
+html body:not(.guest) #app .ptools .abtn{display:block;height:40px;padding:0 18px;background:var(--surf);color:var(--ink);border:1px solid var(--line);font:600 13px var(--font);cursor:pointer}
+html body:not(.guest) #app .ptools .aq{display:none}
+html body:not(.guest) #app #set .st-wrap{display:flex!important;flex-direction:column;gap:0}
+html body:not(.guest) #app #set .st-nav{flex:none;flex-direction:row;align-self:stretch;align-items:center;gap:4px;padding:14px 24px;border-radius:0;border-bottom:1px solid var(--line);overflow-x:auto}
+html body:not(.guest) #app #set .st-nav::before{padding:0 24px 0 6px}
+html body:not(.guest) #app #set .st-nav button{flex:none;white-space:nowrap}
+html body:not(.guest) #app #set .st-wrap>div{flex:1;min-height:0;border-radius:0;padding:28px max(32px,calc((100% - 760px)/2))}
+html body:not(.guest) #app #set.sh .st-nav{display:none}
 }
 </style>
 </body></html>
