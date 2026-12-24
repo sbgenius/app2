@@ -917,7 +917,8 @@ html dialog.auth-card.sx:not(#_) .sx-res .sx-link .btn{flex:0 0 auto;width:auto!
 .tf-s{display:flex;flex-direction:column;gap:20px}.tf-s.hidden{display:none}
 .tf-qr{width:210px;margin:0 auto}
 .tf-key{margin:0;padding:14px;background:var(--bg);border:1px solid var(--line);font-size:13px;line-height:1.8;word-break:break-all;user-select:all}
-html dialog.auth-card.sx:not(#_) input.tf-code{height:60px;font-size:24px;letter-spacing:.35em;text-align:center}
+html body input.tf-code:not(#_):not(#__){width:100%!important;box-sizing:border-box!important;height:60px!important;font-size:24px!important;letter-spacing:.35em!important;text-align:center!important;border-radius:0!important}
+html dialog.auth-card.sx label>input{display:block;margin-top:12px}
 /* shared page: one left edge for the title, expiry line and list */
 html body.guest #app .mach-head .sub{padding:0!important;background:none!important;min-height:0}
 @media(max-width:760px){html body.guest #app #main{padding-left:12px!important;padding-right:12px!important}}
@@ -1126,7 +1127,7 @@ html body #app:not(#_):has(#sp-p[aria-selected=true]) #main>div:first-child>h3.d
     <label id="w1">Worker URL<input type="text" id="li-w" placeholder="https://x.workers.dev"></label>
     <label>GitHub username<input type="text" id="li-u" autocomplete="off" required placeholder="octocat"></label>
     <label>Password<input type="text" data-pw id="li-p" autocomplete="off" required placeholder="vault password"></label>
-    <label id="li-cw" class="hidden">6-digit code from your authenticator<input type="text" id="li-c" inputmode="numeric" autocomplete="one-time-code" maxlength="6" data-paste="1" placeholder="123456"></label>
+    <label id="li-cw" class="hidden">6-digit code from your authenticator<input type="text" id="li-c" inputmode="numeric" autocomplete="one-time-code" maxlength="7" class="tf-code" data-paste="1" placeholder="000000"></label>
     <p class="err" id="li-e" role="alert"></p><button class="btn primary" id="li-b" type="submit">Log in</button>
     <button class="linkb hidden" id="li-back" type="button">Back</button>
     <button class="linkb hidden" id="to-pat" type="button">GitHub token expired or revoked? Replace it</button>
@@ -1135,7 +1136,7 @@ html body #app:not(#_):has(#sp-p[aria-selected=true]) #main>div:first-child>h3.d
     <label>GitHub username<input type="text" id="pt-u" required placeholder="octocat"></label>
     <label>New GitHub personal access token<input type="text" data-pw id="pt-t" required placeholder="ghp_A1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6Q7r8"><small>Classic token with the <b>public_repo</b> scope. It replaces the old token in your vault. Your photos are not touched.</small></label>
     <label>Password<input type="text" data-pw id="pt-p" required placeholder="vault password"><small>Used only in this browser to re-encrypt the token. It must be your existing password.</small></label>
-    <label id="pt-cw" class="hidden">6-digit code from your authenticator<input type="text" id="pt-c2" inputmode="numeric" maxlength="6" data-paste="1" placeholder="123456"></label>
+    <label id="pt-cw" class="hidden">6-digit code from your authenticator<input type="text" id="pt-c2" inputmode="numeric" maxlength="7" class="tf-code" data-paste="1" placeholder="000000"></label>
     <p class="err" id="pt-e" role="alert"></p><p class="ok" id="pt-ok" role="status"></p>
     <button class="btn primary" id="pt-b" type="submit">Replace token</button>
     <button class="linkb" id="pt-back" type="button">Back to log in</button>
@@ -1264,7 +1265,7 @@ function otpStep(on){for(const id of['li-u','li-p'])$(id).closest('label').class
   $('li-cw').classList.toggle('hidden',!on);$('li-back').classList.toggle('hidden',!on);$('li-b').textContent=on?'Verify':'Log in';
   $('li-c').value='';if(on)$('li-c').focus()}
 $('li-back').onclick=()=>{$('li-e').textContent='';otpStep(false)};
-$('li-c').oninput=()=>{if(/^\d{6}$/.test($('li-c').value)&&!$('li-b').disabled)$('f-in').requestSubmit()};
+$('li-c').oninput=()=>{$('li-c').value=$('li-c').value.replace(/\D/g,'');if(/^\d{6}$/.test($('li-c').value)&&!$('li-b').disabled)$('f-in').requestSubmit()};
 $('f-in').addEventListener('submit',async e=>{e.preventDefault();const b=$('li-b'),two=!$('li-cw').classList.contains('hidden');$('li-e').textContent='';b.disabled=true;b.textContent=two?'Verifying…':'Unlocking…';
   try{const w=getW('li-w');if(!w)throw Error('Enter the worker URL');await login(w,$('li-u').value.trim(),$('li-p').value,$('li-c').value.trim());$('li-p').value='';otpStep(false)}
   catch(x){if(x.message===NEED)otpStep(true);else{$('li-e').textContent=x.message;if(two)$('li-c').value=''}}
@@ -1278,9 +1279,9 @@ $('f-up').addEventListener('submit',async e=>{e.preventDefault();const b=$('su-b
 
 async function replaceToken(w,u,pw,c,pat){const ks=await derive(w,u,pw);await post(w,'/token',{u,a:ks.auth,c,pat})}
 $('f-pat').addEventListener('submit',async e=>{e.preventDefault();const b=$('pt-b');$('pt-e').textContent='';$('pt-ok').textContent='';b.disabled=true;b.textContent='Replacing…';
-  try{await replaceToken(getW('li-w'),$('pt-u').value.trim(),$('pt-p').value,$('pt-c2').value.trim(),$('pt-t').value.trim());
+  try{await replaceToken(getW('li-w'),$('pt-u').value.trim(),$('pt-p').value,$('pt-c2').value.replace(/\s/g,''),$('pt-t').value.trim());
     $('pt-t').value=$('pt-p').value=$('pt-c2').value='';$('pt-cw').classList.add('hidden');$('pt-ok').textContent='Token replaced. All devices were signed out. Log in again.'}
-  catch(x){$('pt-e').textContent=x.message;if(x.message===NEED){$('pt-cw').classList.remove('hidden');$('pt-c2').focus()}}b.disabled=false;b.textContent='Replace token'});
+  catch(x){$('pt-e').textContent=x.message===NEED?'':x.message;if(x.message===NEED){$('pt-cw').classList.remove('hidden');$('pt-c2').focus()}}b.disabled=false;b.textContent='Replace token'});
 $('to-pat').onclick=()=>{$('pt-u').value=$('li-u').value;$('pt-e').textContent=$('pt-ok').textContent='';tab('pat')};$('pt-back').onclick=()=>tab('in');
 
 
@@ -2315,11 +2316,13 @@ $('st-tok').onsubmit=e=>{e.preventDefault();const pat=$('st-t').value.trim();if(
 /* ---- security: password, authenticators, sessions ---- */
 const inp=(n,l,t='password')=>`<label>${l}<input name="${n}" type="${t}" data-paste="1" autocomplete="off"></label>`;
 /* every sensitive action asks for the current password (and a code, if enabled) */
-function ask(title,extra,run){const d=dlg(title,extra+inp('pw','Current password')+inp('c','6-digit code from your authenticator','text')),cl=d.querySelector('[name=c]').parentElement,f=d.querySelector('form'),b=document.createElement('button');
+let TWO=false;
+function ask(title,extra,run){const d=dlg(title,extra+inp('pw','Current password')+inp('c','6-digit code from your authenticator','text')),ci=d.querySelector('[name=c]'),cl=ci.parentElement,f=d.querySelector('form'),b=document.createElement('button');
+  d.classList.add('sx');ci.className='tf-code';ci.inputMode='numeric';ci.maxLength=7;ci.placeholder='000000';
   b.className='btn primary';b.type='submit';b.textContent='Confirm';f.querySelector('.rowb').append(b);
-  cl.classList.add('hidden');
+  cl.classList.toggle('hidden',!TWO);
   f.onsubmit=async e=>{e.preventDefault();b.disabled=true;f.querySelector('.err').textContent='';
-    try{await run(Object.fromEntries(new FormData(f)));d.close()}catch(x){f.querySelector('.err').textContent=x.message;b.disabled=false;if(x.message===NEED){cl.classList.remove('hidden');cl.querySelector('input').focus()}}}}
+    try{await run(Object.fromEntries(new FormData(f)));d.close()}catch(x){b.disabled=false;if(x.message===NEED){cl.classList.remove('hidden');ci.focus()}else f.querySelector('.err').textContent=x.message}}}
 const account=(op,x={})=>post(S.w,'/account',{op,...x},S.t);
 const proven=async(op,v,x)=>account(op,{a:(await derive(S.w,S.u,v.pw)).auth,c:v.c.replace(/\s/g,''),...x});
 function change(title,op,x){ask(title,'',async v=>{await proven(op,v,x);await drawSec()})}
@@ -2352,7 +2355,7 @@ function addTotp(on){const A='ABCDEFGHIJKLMNOPQRSTUVWXYZ234567',k=[...rand(32)].
         await proven('totp-add',{pw:v.pw,c:v.c||''},{k,n:v.name,nc});d.close();toast('Two-factor login is on');await drawSec()}}
     catch(x){er.textContent=x.message}b.disabled=false};
   go(1)}
-async function drawSec(){const box=$('st-sec');box.textContent='Loading…';const r=await account('list');box.textContent='';
+async function drawSec(){const box=$('st-sec');box.textContent='Loading…';const r=await account('list');box.textContent='';TWO=r.t.length>0;
   const row=(title,sub,label,fn)=>{const d=document.createElement('div');d.className='st-row';d.innerHTML=`<span>${esc(title)}<small>${esc(sub)}</small></span>`;
     if(label){const b=document.createElement('button');b.type='button';b.className='btn';b.textContent=label;b.onclick=fn;d.append(b)}box.append(d)};
   row('Password','Your files stay as they are','Change',changePassword);
