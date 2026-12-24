@@ -653,6 +653,18 @@ body.guest .split{grid-template-columns:minmax(0,1fr)!important}
 .st-pane h2{margin:0 0 6px;font-size:22px}.st-pane>p{margin:0 0 20px;color:var(--mute);line-height:1.6}
 .st-row{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;padding:16px 0;border-top:1px solid var(--line)}
 .st-row small{display:block;color:var(--mute);margin-top:3px}.st-row b{overflow-wrap:anywhere}
+#st-sec .sec-g{margin-top:32px}#st-sec .sec-g:first-child{margin-top:16px}
+#st-sec .sec-h{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:12px}
+#st-sec h3{margin:0;font-size:16px;color:var(--ink)}#st-sec .sec-h p{margin:4px 0 0;font-size:13px;color:var(--mute)}
+#st-sec .sec-box{border:1px solid var(--line);background:var(--panel)}
+#st-sec .sec-row{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 16px}
+#st-sec .sec-row+.sec-row{border-top:1px solid var(--line)}
+#st-sec .sec-t{min-width:0;overflow-wrap:anywhere}#st-sec b{font-size:14px}
+#st-sec small{display:block;margin-top:4px;font-size:12.5px;color:var(--mute)}
+#st-sec .sec-sub{margin-left:16px;padding-left:16px;border-left:2px solid var(--line)}
+#st-sec .sec-tag{margin-left:8px;padding:2px 8px;font-size:11.5px;font-style:normal;border:1px solid var(--line);color:var(--mute)}
+#st-sec .sec-tag.on{border-color:var(--accent);color:var(--accent)}
+#st-sec .btn{flex:none;background:var(--panel2)}#st-sec .btn.danger{color:var(--bad)}
 .st-pane input{width:100%;max-width:440px;display:block;margin:0 0 12px;padding:12px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink)}
 @media(max-width:700px){.st-wrap{grid-template-columns:1fr;gap:18px;padding:18px}.st-nav{flex-direction:row;overflow-x:auto}.st-nav button{white-space:nowrap}}
 /* ---- phone layout ---- */
@@ -2376,13 +2388,26 @@ function addTotp(on){const A='ABCDEFGHIJKLMNOPQRSTUVWXYZ234567',k=[...rand(32)].
     catch(x){er.textContent=x.message}b.disabled=false};
   go(1)}
 async function drawSec(){const box=$('st-sec');box.textContent='Loading…';const r=await account('list');box.textContent='';TWO=r.t.length>0;
-  const row=(title,sub,label,fn)=>{const d=document.createElement('div');d.className='st-row';d.innerHTML=`<span>${esc(title)}<small>${esc(sub)}</small></span>`;
-    if(label){const b=document.createElement('button');b.type='button';b.className='btn';b.textContent=label;b.onclick=fn;d.append(b)}box.append(d)};
-  row('Password','Your files stay as they are','Change',changePassword);
-  row('Two-factor login',r.t.length?'On':'Off','Add app',()=>addTotp(r.t.length>0));
-  r.t.forEach(t=>row(t.n,'Authenticator','Remove',()=>removeTotp(t.id)));
-  row(`Signed in at ${r.s.length} place${r.s.length==1?'':'s'}`,'',r.s.length>1?'Sign out others':'',()=>change('Sign out other devices','revoke',{id:'others'}));
-  r.s.forEach(x=>row(x.d+(x.id===r.me?' (this device)':''),'Since '+new Date(x.t).toLocaleString(),x.id===r.me?'':'Sign out',()=>change('Sign out device','revoke',{id:x.id})))}
+  const el=(tag,cls,html='')=>{const d=document.createElement(tag);d.className=cls;d.innerHTML=html;return d};
+  const btn=(label,fn,cls='')=>{const b=el('button','btn '+cls,label);b.type='button';b.onclick=fn;return b};
+  const group=(title,hint,action)=>{const s=el('section','sec-g'),h=el('div','sec-h',`<div><h3>${title}</h3><p>${hint}</p></div>`),list=el('div','sec-box');
+    if(action)h.append(action);s.append(h,list);box.append(s);return list};
+  const row=(list,title,sub,action,cls='')=>{const d=el('div','sec-row '+cls,`<span class="sec-t"><b>${title}</b>${sub?`<small>${sub}</small>`:''}</span>`);if(action)d.append(action);list.append(d)};
+  const when=t=>{const d=new Date(t),n=new Date(),y=new Date(n.getFullYear(),n.getMonth(),n.getDate()-1),
+    day=d.toDateString()===n.toDateString()?'today':d.toDateString()===y.toDateString()?'yesterday':'on '+d.toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'});
+    return`Signed in ${day} at ${d.toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'})}`};
+
+  const login=group('Sign-in','How you get into your account');
+  row(login,'Password','Changing it keeps your files as they are',btn('Change',changePassword));
+  row(login,`Two-factor login <em class="sec-tag${TWO?' on':''}">${TWO?'On':'Off'}</em>`,TWO?'A code from one of these apps is needed to sign in':'Add an authenticator app to protect your account',btn('Add app',()=>addTotp(TWO)));
+  r.t.forEach(t=>row(login,esc(t.n),'Authenticator app',btn('Remove',()=>removeTotp(t.id),'danger'),'sec-sub'));
+
+  const me=r.s.filter(x=>x.id===r.me),others=r.s.filter(x=>x.id!==r.me).sort((a,b)=>b.t-a.t);
+  const here=group('This device','The one you are using now');
+  me.forEach(x=>row(here,esc(x.d),when(x.t)));
+  const rest=group(`Other devices (${others.length})`,'Sign out any you don’t recognise',others.length>1?btn('Sign out all',()=>change('Sign out other devices','revoke',{id:'others'}),'danger'):null);
+  others.forEach(x=>row(rest,esc(x.d),when(x.t),btn('Sign out',()=>change('Sign out device','revoke',{id:x.id}))));
+  if(!others.length)row(rest,'No other devices','')}
 
 const SAFE={pdf:'application/pdf',png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg',gif:'image/gif',webp:'image/webp',avif:'image/avif',bmp:'image/bmp',mp4:'video/mp4',m4v:'video/mp4',mov:'video/quicktime',webm:'video/webm',mp3:'audio/mpeg',wav:'audio/wav',ogg:'audio/ogg',m4a:'audio/mp4',flac:'audio/flac',aac:'audio/aac'};
 
