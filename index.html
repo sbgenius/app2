@@ -2629,8 +2629,16 @@ html body:not(.guest) #app:not(#_):has(#sp-p[aria-selected=true]) .mach-head{pad
 html body:not(.guest) #app:not(#_):has(#sp-p[aria-selected=true]) .ptools{padding:8px 0 14px!important;border-bottom:1px solid var(--line)}
 html body:not(.guest) #app:has(#sp-p[aria-selected=true]) .mach-head .sub{display:block!important}
 }
-/* account: close the top of the first row */
-html body #app #set #uav+.st-row{border-top:1px solid var(--line)}
+/* settings: box edges line up with the headings, with a border on all sides */
+#set{--inset:0px}
+html body #app:not(#_):not(#__):not(#___):not(#____) #set :is(.st-row,.sec-row,.sh-r){padding-left:16px;padding-right:16px}
+html body #app:not(#_):not(#__):not(#___):not(#____) #set #st-links .sh-r:last-child{border-bottom:0}
+@media(min-width:761px){#set{--inset:16px}}
+html body #app:not(#_):not(#__):not(#___):not(#____) #set :is(.st-row,.sec-box,#st-links:has(.sh-r),#st-tok,#st-themes){margin-left:var(--inset);margin-right:var(--inset)}
+html body #app:not(#_):not(#__):not(#___):not(#____) #set .st-row{border-left:1px solid var(--line);border-right:1px solid var(--line)}
+html body #app:not(#_):not(#__):not(#___):not(#____) #set #uav+.st-row{border-top:1px solid var(--line)}
+html body #app:not(#_):not(#__):not(#___):not(#____) #set #st-sec .sec-box,html body #app:not(#_):not(#__):not(#___):not(#____) #set #st-links:has(.sh-r){border:1px solid var(--line)}
+html body #app:not(#_):not(#__):not(#___):not(#____) #set #st-sec .sec-h{border-bottom:0}
 /* keep the sections under Security out of sight until it has its real height */
 #set.sec-wait .st-pane[data-p=sec]~.st-pane{visibility:hidden}
 /* laptop photos: Albums and Jump to date sit beside New */
