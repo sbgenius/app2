@@ -913,6 +913,11 @@ html dialog.auth-card.sx:not(#_) .sx-res .sx-pwc{align-self:stretch}
 html dialog.auth-card.sx:not(#_) .sx-link{flex-direction:row;align-items:stretch;gap:8px}
 html dialog.auth-card.sx:not(#_) .sx-link span{flex:1;min-width:0;height:44px;box-sizing:border-box;padding:0 12px;line-height:42px}
 html dialog.auth-card.sx:not(#_) .sx-res .sx-link .btn{flex:0 0 auto;width:auto!important;height:44px;padding:0 18px}
+/* two-factor setup: shares the share dialog's look */
+.tf-s{display:flex;flex-direction:column;gap:20px}.tf-s.hidden{display:none}
+.tf-qr{width:210px;margin:0 auto}
+.tf-key{margin:0;padding:14px;background:var(--bg);border:1px solid var(--line);font-size:13px;line-height:1.8;word-break:break-all;user-select:all}
+html dialog.auth-card.sx:not(#_) input.tf-code{height:60px;font-size:24px;letter-spacing:.35em;text-align:center}
 /* shared page: one left edge for the title, expiry line and list */
 html body.guest #app .mach-head .sub{padding:0!important;background:none!important;min-height:0}
 @media(max-width:760px){html body.guest #app #main{padding-left:12px!important;padding-right:12px!important}}
@@ -2326,19 +2331,25 @@ function changePassword(){ask('Change password',inp('n','New password (12+ chara
 /* password, then QR, then the code: one thing per screen */
 function addTotp(on){const A='ABCDEFGHIJKLMNOPQRSTUVWXYZ234567',k=[...rand(32)].map(x=>A[x&31]).join('');
   const uri=`otpauth://totp/gphotos:${encodeURIComponent(S.u)}?secret=${k}&issuer=gphotos`,q=qrcode(0,'M');q.addData(uri);q.make();
-  const d=dlg('Set up two-factor login',
-    `<div data-s="1">${inp('pw','Current password')}</div>`+
-    `<div data-s="2" class="hidden" style="text-align:center"><p>1. Scan this with your authenticator app</p><div style="width:210px;margin:12px auto">${q.createSvgTag({cellSize:4,margin:16,scalable:true})}</div><p>Can't scan? Type this key (time based):</p><p style="user-select:all;word-break:break-all"><b>${k.match(/.{4}/g).join(' ')}</b></p><p><a href="${uri}">Open in authenticator app</a></p></div>`+
-    `<div data-s="3" class="hidden"><p>2. Enter the code the app shows now</p>${inp('nc','6-digit code','text')}${on?inp('c','Code from an authenticator you already use','text'):''}${inp('name','Name for this app (optional)','text')}<button type="button" class="linkb" data-back>Show QR code again</button></div>`);
-  d.style.cssText='max-height:92vh;overflow:auto';
-  const f=d.querySelector('form'),er=f.querySelector('.err'),b=document.createElement('button');let step=1;
+  const fld=(n,l,attr)=>`<div class="sx-f"><label for="tf-${n}">${l}</label><input id="tf-${n}" name="${n}" data-paste="1" autocomplete="off" spellcheck="false" ${attr}></div>`;
+  const code=(n,l)=>fld(n,l,'type="text" inputmode="numeric" maxlength="7" placeholder="000000" class="tf-code"');
+  const d=dlg('Two-factor login',
+    `<div data-s="1" class="tf-s">${fld('pw','Current password','type="password"')}${fld('name','App name <span>Optional</span>','type="text" maxlength="40" placeholder="e.g. My phone"')}</div>`+
+    `<div data-s="2" class="tf-s hidden"><div class="tf-qr">${q.createSvgTag({cellSize:4,margin:16,scalable:true})}</div><div class="sx-f"><label>Can't scan? Type this key</label><p class="tf-key">${k.match(/.{4}/g).join(' ')}</p></div><a href="${uri}">Open in authenticator app</a></div>`+
+    `<div data-s="3" class="tf-s hidden">${code('nc','6-digit code from the app you just added')}${on?code('c','Code from your existing authenticator'):''}<button type="button" class="linkb" data-back>Show QR code again</button></div>`);
+  d.classList.add('sx');d.style.cssText='max-height:92vh;overflow:auto';
+  const f=d.querySelector('form'),er=f.querySelector('.err'),b=document.createElement('button'),sub=document.createElement('p');let step=1;
+  d.querySelector('.auth-head').append(sub);f.querySelector('[data-x]').textContent='Cancel';
   b.className='btn primary';b.type='submit';f.querySelector('.rowb').append(b);
-  const go=n=>{step=n;er.textContent='';f.querySelectorAll('[data-s]').forEach(x=>x.classList.toggle('hidden',+x.dataset.s!==n));b.textContent=['Continue','Done','Turn on'][n-1];const i=f.querySelector(`[data-s="${n}"] input`);if(i)i.focus()};
+  const go=n=>{step=n;er.textContent='';f.querySelectorAll('[data-s]').forEach(x=>x.classList.toggle('hidden',+x.dataset.s!==n));b.textContent=['Continue','Next','Turn on'][n-1];
+    sub.textContent=`Step ${n} of 3: `+['confirm your password','scan the QR code','enter the code'][n-1];const i=f.querySelector(`[data-s="${n}"] input`);if(i)i.focus()};
   f.querySelector('[data-back]').onclick=()=>go(2);
+  f.oninput=()=>{er.textContent=''};
   f.onsubmit=async e=>{e.preventDefault();const v=Object.fromEntries(new FormData(f));b.disabled=true;er.textContent='';
     try{if(step===1){const ks=await derive(S.w,S.u,v.pw);try{await unseal(await aes(ks.data,['decrypt']),unb64(S.wk))}catch{throw Error('Wrong password')}go(2)}
       else if(step===2)go(3);
-      else{await proven('totp-add',{pw:v.pw,c:v.c||''},{k,n:v.name,nc:v.nc.replace(/\s/g,'')});d.close();toast('Two-factor login is on');await drawSec()}}
+      else{const nc=v.nc.replace(/\s/g,'');if(!/^\d{6}$/.test(nc))throw Error('Enter the 6 digits shown in your authenticator app');
+        await proven('totp-add',{pw:v.pw,c:v.c||''},{k,n:v.name,nc});d.close();toast('Two-factor login is on');await drawSec()}}
     catch(x){er.textContent=x.message}b.disabled=false};
   go(1)}
 async function drawSec(){const box=$('st-sec');box.textContent='Loading…';const r=await account('list');box.textContent='';
