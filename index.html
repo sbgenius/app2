@@ -619,7 +619,7 @@ body.mq-on,body.mq-on *{user-select:none!important;-webkit-user-select:none!impo
 #app .dwrap:not(.v-grid) .dh{display:none}
 /* list ends on a whole row: one divider line between rows (top edge), scroll snaps row by row */
 #app .dwrap:not(.v-grid) .dr{position:relative;border-bottom:0}
-#app .dwrap:not(.v-grid) .dr+.dr::before{content:"";position:absolute;left:0;right:0;top:0;height:1px;background:var(--line);pointer-events:none}
+#app .dwrap:not(.v-grid) .dr+.dr::before{content:"";position:absolute;left:0;right:0;top:-1px;height:1px;background:var(--line);pointer-events:none}
 #app .dwrap:not(.v-grid) .dlist{overflow-y:auto;scrollbar-width:thin}
 /* compact list: file icon 17px tall (odd, like the text) so both icons sit on whole pixels, evenly centred on the name */
 #app .dwrap.v-compact .dn>svg:not(.ifo){width:17px;height:17px;margin-bottom:1px}
