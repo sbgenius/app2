@@ -1400,7 +1400,7 @@ async function putMonth(root,mo,es,old){
   root.segs=root.segs.filter(s=>s.mo!==mo);
   for(let i=0;i<es.length;i+=CHUNK){const part=es.slice(i,i+CHUNK).map(slim),ref=await putAsset(IDXREL,'e-'+hex(rand(6)),await packB(part),'idx');
     SEGC.set(key(ref),Promise.resolve(part));root.segs.push({...ref,n:part.length,mo})}}
-async function load(){$('st').textContent='Loading…';let r=await readRoot();if(!r){await ensureIdx();r=await readRoot()}await refresh(r);view='all';await build()}
+async function load(){$('st').textContent='Loading…';let r=await readRoot();if(!r){await ensureIdx();r=await readRoot()}await refresh(r);view='all';await build();account('list').then(x=>SEC=x).catch(()=>{})}
 
 /* ---- dialogs ---- */
 function askName(title,val=''){return new Promise(res=>{const d=$('d-name');$('n-t').textContent=title;$('n-v').value=val;let o=false;
@@ -1467,9 +1467,13 @@ async function build(keep){
   /* fetch older months straight away if the screen is not filled yet */
   requestAnimationFrame(nudge)}
 let albQ='';
+const WIDE=matchMedia('(min-width:761px)');
+function placeTools(){const w=document.querySelector('#head .ptools'),h=document.querySelector('#head .mach-head');if(!w||!h)return;
+  if(WIDE.matches)h.insertBefore(w,h.querySelector('.kebab-wrap'));else $('head').append(w)}
+WIDE.addEventListener('change',placeTools);
 function photoTools(){const w=document.createElement('div');w.className='ptools';
   w.innerHTML='<button type="button" class="abtn">Albums</button><input type="search" class="aq" placeholder="Search albums" aria-label="Search albums" autocomplete="off"><label class="jd">Jump to date<input type="date" aria-label="Jump to date"></label>';
-  $('head').append(w);w.querySelector('.abtn').onclick=showAlbums;const q=w.querySelector('.aq'),d=w.querySelector('.jd input');q.value=albQ;
+  $('head').append(w);placeTools();w.querySelector('.abtn').onclick=showAlbums;const q=w.querySelector('.aq'),d=w.querySelector('.jd input');q.value=albQ;
   const items=()=>[...document.querySelectorAll('#head .mchips button,#list .m-item')];
   const filter=()=>{const t=albQ.trim().toLowerCase();items().forEach(b=>{const a=ROOT.albums[b.dataset.id];b.style.display=!t||(a&&a.n.toLowerCase().includes(t))?'':'none'})};
   q.oninput=()=>{albQ=q.value;filter()};
@@ -2379,7 +2383,12 @@ function addTotp(on){const A='ABCDEFGHIJKLMNOPQRSTUVWXYZ234567',k=[...rand(32)].
         await proven('totp-add',{pw:v.pw,c:v.c||''},{k,n:v.name,nc});d.close();toast('Two-factor login is on');await drawSec()}}
     catch(x){er.textContent=x.message}b.disabled=false};
   go(1)}
-async function drawSec(){const box=$('st-sec');box.textContent='Loading…';const r=await account('list');box.textContent='';TWO=r.t.length>0;
+let SEC=null;
+async function drawSec(){const box=$('st-sec'),set=$('set');
+  if(SEC)paintSec(SEC);else{set.classList.add('sec-wait');box.textContent='Loading…'}
+  try{const r=await account('list');if(JSON.stringify(r)!==JSON.stringify(SEC)||!box.querySelector('.sec-g'))paintSec(SEC=r)}
+  finally{set.classList.remove('sec-wait')}}
+function paintSec(r){const box=$('st-sec');box.textContent='';TWO=r.t.length>0;
   const el=(tag,cls,html='')=>{const d=document.createElement(tag);d.className=cls;d.innerHTML=html;return d};
   const btn=(label,fn,cls='')=>{const b=el('button','btn '+cls,label);b.type='button';b.onclick=fn;return b};
   const group=(title,hint,action)=>{const s=el('section','sec-g'),h=el('div','sec-h',`<div><h3>${title}</h3><p>${hint}</p></div>`),list=el('div','sec-box');
@@ -2606,7 +2615,8 @@ html body #app:not(#_):not(#__):not(#___):not(#____) #set .sh-r:not(.sh-h){backg
 html body #app:not(#_):not(#__):not(#___):not(#____) #set :is(.st-pane[data-p=acc] .st-row,.sec-row){background:var(--card)!important;padding-left:16px;padding-right:16px}
 html body #app:not(#_):not(#__):not(#___):not(#____) #set :is(#st-themes button,#st-t){background-color:var(--card)!important}
 }
-#st-links:not(:has(.sh-r)){padding:24px 4px;color:var(--mute)}
+#st-links:not(:has(.sh-r)){padding:4px 4px 0;color:var(--mute);font-size:13px;line-height:1.6}
+@media(min-width:761px){#st-links:not(:has(.sh-r)){padding-left:16px;padding-right:16px}}
 @media(max-width:760px){html body #app #set{overflow:auto!important}#set{--edge:16px}.sh-h{display:none}.sh-r{grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:10px 4px}.sh-r>:nth-child(1){grid-column:1}.sh-r>:nth-child(2),.sh-r>:nth-child(3){grid-column:1}.sh-r>:last-child{grid-column:2;grid-row:1/span 3;flex-direction:column}.sh-r>:nth-child(3)::before{content:'Password: '}}
 @media(min-width:761px){
 html body:not(.guest) #app:not(#_):not(#__):not(#___) #set{top:52px;left:0;right:0;bottom:0}
@@ -2618,6 +2628,16 @@ html body:not(.guest) #app:not(#_):has(#sp-p[aria-selected=true]) :is(#detail,#m
 html body:not(.guest) #app:not(#_):has(#sp-p[aria-selected=true]) .mach-head{padding:14px 0 0!important;height:76px!important}
 html body:not(.guest) #app:not(#_):has(#sp-p[aria-selected=true]) .ptools{padding:8px 0 14px!important;border-bottom:1px solid var(--line)}
 html body:not(.guest) #app:has(#sp-p[aria-selected=true]) .mach-head .sub{display:block!important}
+}
+/* account: close the top of the first row */
+html body #app #set #uav+.st-row{border-top:1px solid var(--line)}
+/* keep the sections under Security out of sight until it has its real height */
+#set.sec-wait .st-pane[data-p=sec]~.st-pane{visibility:hidden}
+/* laptop photos: Albums and Jump to date sit beside New */
+@media(min-width:761px){
+html body #app:not(#_):not(#__) #head .mach-head .ptools{flex:none;padding:0!important;border:0!important;margin-right:8px;gap:8px}
+html body #app:not(#_):not(#__) #head .mach-head .ptools :is(.abtn,.jd){height:34px}
+html body #app:not(#_):not(#__) #head .mach-head .ptools .jd{margin:0;text-transform:none;letter-spacing:normal}
 }
 </style>
 </body></html>
