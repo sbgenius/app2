@@ -1180,7 +1180,7 @@ html body #app:not(#_):has(#sp-p[aria-selected=true]) #main>div:first-child>h3.d
 <script>
 "use strict";
 /* Worker URL is hardcoded. Nothing is ever kept in browser storage. */
-const WORKER=""; /* set to your new Worker URL; share links need it */
+const WORKER="https://photos.edge-relay-70.workers.dev"; /* hardcoded Worker URL */
 const REPO="gphotos-e2ee";
 const $=id=>document.getElementById(id),enc=new TextEncoder(),dec=new TextDecoder();
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
