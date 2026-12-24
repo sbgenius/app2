@@ -661,7 +661,7 @@ body.guest .split{grid-template-columns:minmax(0,1fr)!important}
 #st-sec .sec-row+.sec-row{border-top:1px solid var(--line)}
 #st-sec .sec-t{min-width:0;overflow-wrap:anywhere}#st-sec b{font-size:14px}
 #st-sec small{display:block;margin-top:4px;font-size:12.5px;color:var(--mute)}
-#st-sec .sec-sub{margin-left:16px;padding-left:16px;border-left:2px solid var(--line)}
+#st-sec .sec-sub{padding-left:32px}
 #st-sec .sec-tag{margin-left:8px;padding:2px 8px;font-size:11.5px;font-style:normal;border:1px solid var(--line);color:var(--mute)}
 #st-sec .sec-tag.on{border-color:var(--accent);color:var(--accent)}
 #st-sec .btn{flex:none;background:var(--panel2)}html body #set #st-sec#st-sec .btn.danger{background:var(--panel2)!important;border:1px solid var(--bad)!important;color:var(--bad)!important}
@@ -1095,6 +1095,7 @@ dialog.sheet::backdrop{background:rgba(0,0,0,.6)}
 .sheet .x{width:44px;height:44px;border:0;background:none;color:var(--ink);font-size:18px}
 .sheet input{margin:10px 12px;height:42px;padding:0 12px;box-sizing:border-box;background:var(--panel2);color:var(--ink);border:1px solid var(--line);font:500 14px var(--font)}
 .sheet .ls{flex:1;overflow:auto}
+#d-alb .ls{border-top:1px solid var(--line)}
 .sheet .it{display:flex;width:100%;gap:12px;justify-content:space-between;align-items:center;min-height:54px;padding:8px 16px;border:0;border-bottom:1px solid var(--line);background:none;color:var(--ink);font:600 15px var(--font);text-align:left;cursor:pointer}
 .sheet .it[hidden]{display:none}
 .sheet .it span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -1468,7 +1469,7 @@ async function build(keep){
   requestAnimationFrame(nudge)}
 let albQ='';
 function photoTools(){const w=document.createElement('div');w.className='ptools';
-  w.innerHTML='<button type="button" class="abtn">\u2630 Albums</button><input type="search" class="aq" placeholder="Search albums" aria-label="Search albums" autocomplete="off"><label class="jd">Jump to date<input type="date" aria-label="Jump to date"></label>';
+  w.innerHTML='<button type="button" class="abtn">Albums</button><input type="search" class="aq" placeholder="Search albums" aria-label="Search albums" autocomplete="off"><label class="jd">Jump to date<input type="date" aria-label="Jump to date"></label>';
   $('head').append(w);w.querySelector('.abtn').onclick=showAlbums;const q=w.querySelector('.aq'),d=w.querySelector('.jd input');q.value=albQ;
   const items=()=>[...document.querySelectorAll('#head .mchips button,#list .m-item')];
   const filter=()=>{const t=albQ.trim().toLowerCase();items().forEach(b=>{const a=ROOT.albums[b.dataset.id];b.style.display=!t||(a&&a.n.toLowerCase().includes(t))?'':'none'})};
@@ -2395,8 +2396,9 @@ async function drawSec(){const box=$('st-sec');box.textContent='Loading…';cons
   const me=r.s.filter(x=>x.id===r.me),others=r.s.filter(x=>x.id!==r.me).sort((a,b)=>b.t-a.t);
   const here=group('This device','The one you are using now');
   me.forEach(x=>row(here,esc(x.d),when(x.t)));
-  const rest=group(`Other devices (${others.length})`,'Sign out any you don’t recognise',others.length>1?btn('Sign out all',()=>change('Sign out other devices','revoke',{id:'others'}),'danger'):null);
+  const rest=group(`Other devices (${others.length})`,'Sign out any you don’t recognise',null);
   others.forEach(x=>row(rest,esc(x.d),when(x.t),btn('Sign out',()=>change('Sign out device','revoke',{id:x.id}))));
+  if(others.length>1)row(rest,'All other devices','Sign out everywhere except here',btn('Sign out all',()=>change('Sign out other devices','revoke',{id:'others'}),'danger'));
   if(!others.length)row(rest,'No other devices','')}
 
 const SAFE={pdf:'application/pdf',png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg',gif:'image/gif',webp:'image/webp',avif:'image/avif',bmp:'image/bmp',mp4:'video/mp4',m4v:'video/mp4',mov:'video/quicktime',webm:'video/webm',mp3:'audio/mpeg',wav:'audio/wav',ogg:'audio/ogg',m4a:'audio/mp4',flac:'audio/flac',aac:'audio/aac'};
