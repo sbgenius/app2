@@ -1224,7 +1224,7 @@ if(WORKER){$('w1').classList.add('hidden');$('w2').classList.add('hidden')}
 const getW=id=>(WORKER||$(id).value.trim()).replace(/\/$/,'');
 const post=async(w,path,body,t)=>{const r=await fetch(w+path,{method:'POST',headers:t?{Authorization:'Bearer '+t}:{},body:JSON.stringify(body)});
   if(!r.ok){const e=Error(await r.text());e.status=r.status;if(t&&r.status===401&&e.message==='signed out')await wipe();throw e}return r.json()};
-const wipe=async()=>{await account('logout').catch(()=>{});await wipe()};
+const wipe=async()=>{await sess('readwrite',x=>x.delete('cur')).catch(()=>{});saveSkin(null);location.reload()};
 const derive=async(w,u,pw)=>userKeys(pw,unb64((await post(w,'/salt',{u})).salt));
 /* a fresh salt and wrapping of the same master key: files are never re-encrypted */
 async function wrapKey(pw,mk){const salt=rand(16),ks=await userKeys(pw,salt);return{salt:b64(salt),a:ks.auth,wk:b64(await seal(await aes(ks.data,['encrypt']),mk))}}
