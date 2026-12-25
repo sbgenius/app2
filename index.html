@@ -2398,9 +2398,12 @@ function paintSec(r){const box=$('st-sec');box.textContent='';TWO=r.t.length>0;
   const group=(title,hint,action)=>{const s=el('section','sec-g'),h=el('div','sec-h',`<div><h3>${title}</h3><p>${hint}</p></div>`),list=el('div','sec-box');
     if(action)h.append(action);s.append(h,list);box.append(s);return list};
   const row=(list,title,sub,action,cls='')=>{const d=el('div','sec-row '+cls,`<span class="sec-t"><b>${title}</b>${sub?`<small>${sub}</small>`:''}</span>`);if(action)d.append(action);list.append(d)};
-  const when=t=>{const d=new Date(t),n=new Date(),y=new Date(n.getFullYear(),n.getMonth(),n.getDate()-1),
+  const place=x=>{let c=x.cc;try{c=new Intl.DisplayNames(undefined,{type:'region'}).of(x.cc)}catch{}
+    return[...new Set([x.city,x.region,c].filter(Boolean))].join(', ')};
+  const info=x=>[x.ip?esc(place(x)||'Unknown location')+' (approximate)':'',x.ip?'IP '+esc(x.ip):'',when(x.t),x.seen?when(x.seen,'Last active'):''].filter(Boolean).join('<br>');
+  const when=(t,label='Signed in')=>{const d=new Date(t),n=new Date(),y=new Date(n.getFullYear(),n.getMonth(),n.getDate()-1),
     day=d.toDateString()===n.toDateString()?'today':d.toDateString()===y.toDateString()?'yesterday':'on '+d.toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'});
-    return`Signed in ${day} at ${d.toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'})}`};
+    return`${label} ${day} at ${d.toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'})}`};
 
   const login=group('Sign-in','How you get into your account');
   row(login,'Password','Changing it keeps your files as they are',btn('Change',changePassword));
@@ -2409,9 +2412,9 @@ function paintSec(r){const box=$('st-sec');box.textContent='';TWO=r.t.length>0;
 
   const me=r.s.filter(x=>x.id===r.me),others=r.s.filter(x=>x.id!==r.me).sort((a,b)=>b.t-a.t);
   const here=group('This device','The one you are using now');
-  me.forEach(x=>row(here,esc(x.d),when(x.t)));
+  me.forEach(x=>row(here,esc(x.d),info(x)));
   const rest=group(`Other devices (${others.length})`,'Sign out any you don’t recognise',null);
-  others.forEach(x=>row(rest,esc(x.d),when(x.t),btn('Sign out',()=>change('Sign out device','revoke',{id:x.id}))));
+  others.forEach(x=>row(rest,esc(x.d),info(x),btn('Sign out',()=>change('Sign out device','revoke',{id:x.id}))));
   if(others.length>1)row(rest,'All other devices','Sign out everywhere except here',btn('Sign out all',()=>change('Sign out other devices','revoke',{id:'others'}),'danger'));
   if(!others.length)row(rest,'No other devices','')}
 
