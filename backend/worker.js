@@ -60,6 +60,9 @@ async function session(env,req){
   const v=await read(env,t.u,t.p);
   if(!v.box.s.some(s=>s.id===t.id))throw new E(401,'signed out');
   return{v,t}}
+// IP and approximate location as Cloudflare sees them; kept only inside the sealed box
+const where=req=>{const c=req.cf||{},s=x=>String(x||'').slice(0,60);
+  return{ip:s(req.headers.get('CF-Connecting-IP')),city:s(c.city),region:s(c.region),cc:s(c.country)}};
 const name=u=>{u=String(u||'').toLowerCase();if(!/^[\w-]{1,39}$/.test(u))throw new E(400,'Bad username');return u};
 async function owner(pat,u){const r=await gh(pat,'user');if(!r.ok||(await r.json()).login.toLowerCase()!==u)throw new E(400,'GitHub rejected this token for this username')}
 
@@ -85,11 +88,14 @@ async function route(req,env){
     if(p==='/salt')return J({salt:(await load(env,name(q.u))).salt});
     if(p==='/login'){const v=await load(env,name(q.u));await prove(env,v,q.a,q.c);
       const id=rid(),e=Date.now()+DAYS*864e5;
-      v.box.s=[...v.box.s.filter(s=>s.e>Date.now()),{id,e,d:String(q.d||'Unknown').slice(0,60),t:Date.now()}].slice(-20);
+      v.box.s=[...v.box.s.filter(s=>s.e>Date.now()),{id,e,d:String(q.d||'Unknown').slice(0,60),t:Date.now(),seen:Date.now(),...where(req)}].slice(-20);
       await save(env,v);return J({t:await seal(env,'session',{u:v.u,id,e,p:v.box.p}),wk:v.box.wk})}
     if(p==='/token'){const u=name(q.u);await owner(q.pat,u);const v=await read(env,u,q.pat);await prove(env,v,q.a,q.c);
       v.box.p=q.pat;v.box.s=[];await save(env,v);return J({})} // signs out everywhere
     const{v,t}=await session(env,req),b=v.box;
+    if(q.op==='list'){ // refresh this session's last activity, at most hourly unless the IP changed
+      const cur=b.s.find(s=>s.id===t.id),now=where(req);
+      if(cur.ip!==now.ip||!(Date.now()-cur.seen<36e5)){Object.assign(cur,now,{seen:Date.now()});await save(env,v).catch(()=>{})}}
     if(q.op==='list')return J({me:t.id,s:b.s.filter(s=>s.e>Date.now()),t:b.t.map(({id,n})=>({id,n}))});
     if(q.op==='logout')b.s=b.s.filter(s=>s.id!==t.id);
     else{await prove(env,v,q.a,q.c);
