@@ -1483,10 +1483,14 @@ function showAlbums(){let d=$('d-alb');if(!d){d=document.createElement('dialog')
   const al=Object.entries(ROOT.albums).map(([id,a])=>({id,n:a.n,c:a.k||0})).sort((x,y)=>x.n.localeCompare(y.n)),all=ROOT.segs.reduce((n,s)=>n+s.n,0);
   d.innerHTML='<div class="sh"><b>Albums</b><button type="button" class="x" aria-label="Close">\u2715</button></div><input type="search" placeholder="Search albums" aria-label="Search albums" autocomplete="off"><div class="ls">'+
     [{id:'all',n:'All photos',c:all},...al].map(a=>`<button type="button" class="it" data-id="${a.id}" aria-current="${a.id===view}"><span>${esc(a.n)}</span><small>${a.c}</small></button>`).join('')+'</div>';
-  d.querySelector('.x').onclick=()=>d.close();d.onclick=e=>{e.stopPropagation();if(e.target===d&&e.clientX>d.getBoundingClientRect().right)d.close()};
+  d.querySelector('.x').onclick=()=>d.close();d.onclick=e=>{e.stopPropagation();if(e.target!==d)return;const q=d.getBoundingClientRect();if(e.clientX<q.left||e.clientX>q.right||e.clientY<q.top||e.clientY>q.bottom)d.close()};
   const q=d.querySelector('input');q.onkeydown=e=>{if(e.key!=='Escape')e.stopPropagation()};
   q.oninput=()=>d.querySelectorAll('.it').forEach(b=>b.hidden=!b.firstChild.textContent.toLowerCase().includes(q.value.trim().toLowerCase()));
-  d.querySelectorAll('.it').forEach(b=>b.onclick=()=>{d.close();setView(b.dataset.id)});d.showModal();d.querySelector('.x').focus()}
+  d.querySelectorAll('.it').forEach(b=>b.onclick=()=>{d.close();setView(b.dataset.id)});
+  d.classList.toggle('drop',WIDE.matches);d.style.top=d.style.right='';d.showModal();
+  if(WIDE.matches){const r=document.querySelector('.ptools .abtn').getBoundingClientRect();d.style.top=r.bottom+6+'px';d.style.right=document.documentElement.clientWidth-r.right+'px';q.focus()}
+  else d.querySelector('.x').focus()}
+addEventListener('resize',()=>{const d=$('d-alb');if(d&&d.open)d.close()});
 /* show the chosen day, or the closest one before it */
 async function jumpTo(date,quiet){const tk=++btok;
   try{await fillAlbum();for(let g=0;needMore()&&(!MLOAD||MONTHS[MLOAD-1]>=date.slice(0,7))&&g<5000;g++){await loadMonth();if(tk!==btok)return}}
@@ -2333,26 +2337,26 @@ function ask(title,extra,run){const d=dlg(title,extra+inp('pw','Current password
     try{await run(Object.fromEntries(new FormData(f)));d.close()}catch(x){b.disabled=false;if(x.message===NEED){cl.classList.remove('hidden');ci.focus()}else f.querySelector('.err').textContent=x.message}}}
 const account=(op,x={})=>post(S.w,'/account',{op,...x},S.t);
 const proven=async(op,v,x)=>account(op,{a:(await derive(S.w,S.u,v.pw)).auth,c:v.c.replace(/\s/g,''),...x});
-/* removing an authenticator: password first, then the code in its own dialog */
-function removeTotp(id){
-  const step=(title,field,label,run)=>{const d=dlg(title,field),f=d.querySelector('form'),i=f.querySelector('input'),er=f.querySelector('.err'),b=document.createElement('button');
-    d.classList.add('sx');f.querySelector('[data-x]').textContent='Cancel';
-    b.className='btn primary';b.type='submit';b.textContent=label;f.querySelector('.rowb').append(b);
-    f.oninput=()=>{er.textContent=''};
-    f.onsubmit=async e=>{e.preventDefault();b.disabled=true;er.textContent='';
-      try{await run(i.value);d.close()}catch(x){er.textContent=x.message;b.disabled=false;i.select()}};
-    i.focus();return i};
-  step('Remove authenticator',inp('pw','Current password'),'Continue',async pw=>{
-    const v={pw,c:''};
-    /* with no code, the server answers NEED only if the password is right */
-    try{await proven('totp-remove',v,{id})}
-    catch(x){if(x.message===NEED)return askCode(pw);throw x.message==='Wrong username or password'?Error('Wrong password'):x}
-    await drawSec()});
-  function askCode(pw){
-    /* opened after the password dialog has closed */
-    setTimeout(()=>{const i=step('Enter authenticator code',inp('c','6-digit code from your authenticator','text'),'Remove',async c=>{
-      await proven('totp-remove',{pw,c},{id});toast('Authenticator removed');await drawSec()});
-      i.className='tf-code';i.inputMode='numeric';i.maxLength=7;i.placeholder='000000';i.focus()})}}
+/* removing an authenticator: confirm, then password, then the code */
+function removeTotp(id,name){
+  const fld=(n,l,attr)=>`<div class="sx-f"><label for="rm-${n}">${l}</label><input id="rm-${n}" name="${n}" data-paste="1" autocomplete="off" ${attr}></div>`;
+  const d=dlg('Remove authenticator',
+    `<div data-s="1" class="tf-s"><p>You are about to remove <b>${esc(name)}</b>. Its codes will stop working for this account.</p></div>`+
+    `<div data-s="2" class="tf-s hidden">${fld('pw','Current password','type="password"')}</div>`+
+    `<div data-s="3" class="tf-s hidden">${fld('c','6-digit code from your authenticator','type="text" inputmode="numeric" maxlength="7" placeholder="000000" class="tf-code"')}</div>`);
+  d.classList.add('sx');
+  const f=d.querySelector('form'),er=f.querySelector('.err'),x=f.querySelector('[data-x]'),b=document.createElement('button'),sub=document.createElement('p');let step=1;
+  d.querySelector('.auth-head').append(sub);x.textContent='Cancel';
+  b.className='btn primary';b.type='submit';f.querySelector('.rowb').append(b);
+  const go=n=>{step=n;er.textContent='';f.querySelectorAll('[data-s]').forEach(y=>y.classList.toggle('hidden',+y.dataset.s!==n));b.textContent=n<3?'Continue':'Remove';
+    sub.textContent=`Step ${n} of 3: `+['confirm removal','confirm your password','enter the code'][n-1];(f.querySelector(`[data-s="${n}"] input`)||b).focus()};
+  f.oninput=()=>{er.textContent=''};
+  f.onsubmit=async e=>{e.preventDefault();const v=Object.fromEntries(new FormData(f));b.disabled=true;er.textContent='';
+    try{if(step===1)go(2);
+      else if(step===2){const ks=await derive(S.w,S.u,v.pw);try{await unseal(await aes(ks.data,['decrypt']),unb64(S.wk))}catch{throw Error('Wrong password')}b.disabled=false;go(3)}
+      else{await proven('totp-remove',{pw:v.pw,c:v.c},{id});d.close();toast('Authenticator removed');await drawSec()}}
+    catch(y){er.textContent=y.message}b.disabled=false};
+  go(1)}
 function change(title,op,x){ask(title,'',async v=>{await proven(op,v,x);await drawSec()})}
 function changePassword(){ask('Change password',inp('n','New password (12+ characters)')+inp('n2','Repeat new password'),async v=>{
   if(v.n.length<12||v.n!==v.n2)throw Error('New passwords must match and have 12+ characters');
@@ -2401,7 +2405,7 @@ function paintSec(r){const box=$('st-sec');box.textContent='';TWO=r.t.length>0;
   const login=group('Sign-in','How you get into your account');
   row(login,'Password','Changing it keeps your files as they are',btn('Change',changePassword));
   row(login,`Two-factor login <em class="sec-tag${TWO?' on':''}">${TWO?'On':'Off'}</em>`,TWO?'A code from one of these apps is needed to sign in':'Add an authenticator app to protect your account',btn('Add app',()=>addTotp(TWO)));
-  r.t.forEach(t=>row(login,esc(t.n),'Authenticator app',btn('Remove',()=>removeTotp(t.id),'danger'),'sec-sub'));
+  r.t.forEach(t=>row(login,esc(t.n),'Authenticator app',btn('Remove',()=>removeTotp(t.id,t.n),'danger'),'sec-sub'));
 
   const me=r.s.filter(x=>x.id===r.me),others=r.s.filter(x=>x.id!==r.me).sort((a,b)=>b.t-a.t);
   const here=group('This device','The one you are using now');
@@ -2646,6 +2650,20 @@ html body #app:not(#_):not(#__):not(#___):not(#____) #set #st-sec .sec-h{border-
 html body #app:not(#_):not(#__) #head .mach-head .ptools{flex:none;padding:0!important;border:0!important;margin-right:8px;gap:8px}
 html body #app:not(#_):not(#__) #head .mach-head .ptools :is(.abtn,.jd){height:34px}
 html body #app:not(#_):not(#__) #head .mach-head .ptools .jd{margin:0;text-transform:none;letter-spacing:normal}
+}
+/* laptop: album menu */
+dialog#d-alb.sheet.drop{inset:auto;margin:0;width:280px;height:auto;max-height:min(420px,70vh);border:1px solid var(--line);border-radius:0;box-shadow:0 16px 40px rgba(0,0,0,.45);animation:none}
+dialog#d-alb.drop::backdrop{background:transparent;-webkit-backdrop-filter:none;backdrop-filter:none}
+#d-alb.drop .sh{display:none}
+#d-alb.drop input{margin:8px;height:34px;flex:none;font-size:13px}
+#d-alb.drop .it{min-height:36px;padding:6px 14px;border-bottom:0;font-weight:500;font-size:13.5px}
+#d-alb.drop .it[hidden]{display:none}
+#d-alb.drop .it:hover{background:var(--panel2)}
+/* laptop: settings buttons in proportion to the text */
+@media(min-width:761px){
+html body #app:not(#_):not(#__):not(#___):not(#____) #set :is(#st-sec,#st-links,.st-row) :is(.btn,#blo,button){height:30px!important;min-height:0!important;padding:0 12px!important;font-size:12.5px!important;line-height:1;width:auto}
+html body #app:not(#_):not(#__):not(#___):not(#____) #set #st-tok :is(input,.btn){height:36px!important;font-size:13px!important}
+html body #app:not(#_):not(#__):not(#___):not(#____) #set #st-tok .btn{padding:0 14px!important}
 }
 </style>
 </body></html>
